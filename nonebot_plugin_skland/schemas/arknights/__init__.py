@@ -25,6 +25,12 @@ from .operators import OperatorRoster as OperatorRoster
 from .operator_query import OperatorSort as OperatorSort
 from .game_data import OperatorCatalog as OperatorCatalog
 from .gacha import GroupedGachaRecord as GroupedGachaRecord
+from .garrison import GarrisonData as GarrisonData
+from .garrison import GarrisonMatchStats as GarrisonMatchStats
+from .garrison import GarrisonRecord as GarrisonRecord
+from .garrison import GarrisonResources as GarrisonResources
+from .garrison import GarrisonTeammate as GarrisonTeammate
+from .garrison import GarrisonView as GarrisonView
 from .game_data import OperatorMetadata as OperatorMetadata
 from .operator_query import OperatorOwnership as OperatorOwnership
 from .game_data import OperatorCatalogEntry as OperatorCatalogEntry

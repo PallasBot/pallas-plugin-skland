@@ -20,8 +20,11 @@ async def startup():
     except ResourceUpdateInProgress:
         logger.info("跳过启动数据资源更新：已有更新正在进行")
     command_manager.load_cache(shortcut_cache, command=skland_command)
-    for obsolete_shortcut in ("干员盒", "图鉴", "终末地抽卡更新", "资源更新"):
+    for obsolete_shortcut in ("干员盒", "图鉴", "终末地抽卡更新", "资源更新", "卫"):
         skland_command.shortcut(obsolete_shortcut, delete=True)
+    for compact_shortcut in (r"(ef|zmd)", "终末地抽卡记录", "战争回响"):
+        if compact_shortcut in command_manager.get_shortcut(skland_command):
+            skland_command.shortcut(compact_shortcut, delete=True)
     logger.debug("Skland shortcuts cache loaded")
     skland.shortcut("森空岛绑定", {"command": "skland bind", "fuzzy": True, "prefix": True})
     skland.shortcut("扫码绑定", {"command": "skland qrcode", "fuzzy": False, "prefix": True})
@@ -42,6 +45,10 @@ async def startup():
     skland.shortcut("萨米肉鸽", {"command": "skland rogue --topic 萨米", "fuzzy": True, "prefix": True})
     skland.shortcut("水月肉鸽", {"command": "skland rogue --topic 水月", "fuzzy": True, "prefix": True})
     skland.shortcut("傀影肉鸽", {"command": "skland rogue --topic 傀影", "fuzzy": True, "prefix": True})
+    skland.shortcut(
+        "卫戍战绩",
+        {"command": "skland garrison", "fuzzy": True, "prefix": True, "compact": False},
+    )
     skland.shortcut("森空岛角色", {"command": "skland char", "fuzzy": False, "prefix": True})
     skland.shortcut(
         "切换方舟角色",
@@ -77,9 +84,18 @@ async def startup():
         {"command": "skland efsign status", "fuzzy": True, "prefix": True, "compact": False},
     )
     skland.shortcut("终末地全体签到详情", {"command": "skland efsign status --all", "fuzzy": False, "prefix": True})
-    skland.shortcut(r"(ef|zmd)", {"command": "skland efcard", "fuzzy": True, "prefix": True})
-    skland.shortcut("终末地抽卡记录", {"command": "skland efgacha", "fuzzy": True, "prefix": True})
-    skland.shortcut("战争回响", {"command": "skland efwar", "fuzzy": True, "prefix": True})
+    skland.shortcut(
+        r"(ef|zmd)",
+        {"command": "skland efcard", "fuzzy": True, "prefix": True, "compact": False},
+    )
+    skland.shortcut(
+        "终末地抽卡记录",
+        {"command": "skland efgacha", "fuzzy": True, "prefix": True, "compact": False},
+    )
+    skland.shortcut(
+        "战争回响",
+        {"command": "skland efwar", "fuzzy": True, "prefix": True, "compact": False},
+    )
 
     if config.check_res_update:
         try:

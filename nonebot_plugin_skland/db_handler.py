@@ -1,8 +1,8 @@
-from sqlalchemy import select
+from sqlalchemy import case, or_, select
 from sqlalchemy.orm import joinedload
 from nonebot_plugin_orm import async_scoped_session
 
-from .model import SkUser, Character, GachaRecord, CharacterDefault
+from .model import SkUser, Character, GachaRecord, GarrisonMatch, CharacterDefault
 
 
 async def get_accounts(owner_id: int, session: async_scoped_session) -> list[SkUser]:
@@ -127,3 +127,78 @@ async def get_character_gacha_records(
         select(GachaRecord).where(GachaRecord.character_id == character_id).order_by(GachaRecord.id)
     )
     return list(records)
+
+
+async def upsert_garrison_matches(
+    session: async_scoped_session,
+    values: list[dict],
+) -> None:
+    if not values:
+        return
+
+    dialect = session.get_bind().dialect.name
+    if dialect == "postgresql":
+        from sqlalchemy.dialects.postgresql import insert
+    elif dialect == "sqlite":
+        from sqlalchemy.dialects.sqlite import insert
+    else:
+        raise RuntimeError(f"Unsupported database dialect for garrison archive: {dialect}")
+
+    table = GarrisonMatch.__table__
+    statement = insert(GarrisonMatch).values(values)
+    prefer_incoming = or_(statement.excluded.in_history.is_(True), table.c.in_history.is_(False))
+    updates = {
+        column.name: case((prefer_incoming, statement.excluded[column.name]), else_=column)
+        for column in table.columns
+        if not column.primary_key
+    }
+    updates["in_history"] = or_(table.c.in_history, statement.excluded.in_history)
+    await session.execute(
+        statement.on_conflict_do_update(
+            index_elements=[table.c.character_id, table.c.activity_id, table.c.record_id],
+            set_=updates,
+        )
+    )
+
+
+async def get_garrison_matches(
+    character_id: int,
+    activity_id: str,
+    session: async_scoped_session,
+    *,
+    record_ids: list[str] | None = None,
+) -> list[GarrisonMatch]:
+    statement = select(GarrisonMatch).where(
+        GarrisonMatch.character_id == character_id, GarrisonMatch.activity_id == activity_id
+    )
+    if record_ids is None:
+        statement = statement.where(GarrisonMatch.in_history.is_(True)).order_by(
+            GarrisonMatch.ended_at.desc(), GarrisonMatch.record_id
+        )
+    else:
+        statement = statement.where(GarrisonMatch.record_id.in_(record_ids))
+    return list(await session.scalars(statement))
+
+
+async def get_garrison_scene_matches(
+    activity_id: str, scene_id: str, session: async_scoped_session
+) -> list[tuple[GarrisonMatch, str, str, str, str, str]]:
+    rows = await session.execute(
+        select(
+            GarrisonMatch,
+            Character.channel_master_id,
+            Character.uid,
+            Character.nickname,
+            SkUser.cred,
+            SkUser.cred_token,
+        )
+        .join(Character, Character.id == GarrisonMatch.character_id)
+        .join(SkUser, SkUser.id == Character.account_id)
+        .where(
+            GarrisonMatch.activity_id == activity_id,
+            GarrisonMatch.scene_id == scene_id,
+            Character.app_code == "arknights",
+        )
+        .order_by(GarrisonMatch.in_history.desc(), Character.id, GarrisonMatch.ended_at.desc())
+    )
+    return list(rows.tuples())

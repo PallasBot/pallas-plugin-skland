@@ -50,6 +50,7 @@ def test_group_command_prefixes_cover_public_shortcuts_only() -> None:
         "资源更新",
         "战绩详情",
         "收藏战绩详情",
+        "卫戍战绩",
         "方舟抽卡记录",
         "导入抽卡记录",
         "方舟干员",
@@ -63,6 +64,25 @@ def test_group_command_prefixes_cover_public_shortcuts_only() -> None:
         "战争回响",
     ]
     assert "森空岛绑定" not in _metadata_extra()["command_prefixes"]
+    assert _metadata_extra()["command_prefix_boundaries"] == [
+        "ef",
+        "zmd",
+        "切换终末地角色",
+        "终末地签到",
+        "终末地全体签到",
+        "终末地签到详情",
+        "终末地全体签到详情",
+        "终末地抽卡记录",
+        "战争回响",
+        "卫戍战绩",
+    ]
+
+
+def test_garrison_help_uses_full_shortcut_only() -> None:
+    item = next(item for item in _menu_data() if item["func"] == "卫戍战绩")
+
+    assert item["trigger_condition"] == "**卫戍战绩** | `skland garrison`"
+    assert " **快捷指令** ：`卫戍战绩`\n\n" in item["detail_des"]
 
 
 def test_command_menu_groups_are_preserved() -> None:
@@ -81,6 +101,7 @@ def test_command_menu_groups_are_preserved() -> None:
         "管理",
         "终末地",
         "终末地",
+        "明日方舟",
         "明日方舟",
         "明日方舟",
         "明日方舟",

@@ -53,6 +53,12 @@ from .binding import BoundRoleCardItem as BoundRoleCardItem
 from .endfield import EfWeaponGachaInfo as EfWeaponGachaInfo
 from .arknights import OperatorOwnership as OperatorOwnership
 from .arknights import GroupedGachaRecord as GroupedGachaRecord
+from .arknights import GarrisonData as GarrisonData
+from .arknights import GarrisonMatchStats as GarrisonMatchStats
+from .arknights import GarrisonRecord as GarrisonRecord
+from .arknights import GarrisonResources as GarrisonResources
+from .arknights import GarrisonTeammate as GarrisonTeammate
+from .arknights import GarrisonView as GarrisonView
 from .binding import BindingAccountState as BindingAccountState
 from .binding import BindingRoleSnapshot as BindingRoleSnapshot
 from .endfield import EfCharGachaResponse as EfCharGachaResponse

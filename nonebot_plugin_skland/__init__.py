@@ -72,6 +72,7 @@ __plugin_meta__ = PluginMetadata(
             "资源更新",
             "战绩详情",
             "收藏战绩详情",
+            "卫戍战绩",
             "方舟抽卡记录",
             "导入抽卡记录",
             "方舟干员",
@@ -83,6 +84,18 @@ __plugin_meta__ = PluginMetadata(
             "zmd",
             "终末地抽卡记录",
             "战争回响",
+        ],
+        "command_prefix_boundaries": [
+            "ef",
+            "zmd",
+            "切换终末地角色",
+            "终末地签到",
+            "终末地全体签到",
+            "终末地签到详情",
+            "终末地全体签到详情",
+            "终末地抽卡记录",
+            "战争回响",
+            "卫戍战绩",
         ],
         "command_permissions": [
             {"id": "skland.bind", "label": "绑定森空岛账号", "default": "everyone"},
@@ -100,6 +113,7 @@ __plugin_meta__ = PluginMetadata(
             {"id": "skland.efcard", "label": "终末地角色卡片", "default": "everyone"},
             {"id": "skland.rogue", "label": "肉鸽战绩查询", "default": "everyone"},
             {"id": "skland.rginfo", "label": "肉鸽战绩详情", "default": "everyone"},
+            {"id": "skland.garrison", "label": "卫戍协议战绩查询", "default": "everyone"},
             {"id": "skland.gacha", "label": "明日方舟抽卡记录", "default": "everyone"},
             {"id": "skland.import", "label": "导入抽卡记录", "default": "everyone"},
             {"id": "skland.box", "label": "方舟干员查询", "default": "everyone"},
@@ -247,6 +261,29 @@ async def _(
 
     await rginfo_handler(
         id, msg_id, ext, result, user_session, session, role_index=result.query("rginfo.role.role_index")
+    )
+
+
+@skland.assign("garrison")
+async def _(
+    user_session: UserSession,
+    session: async_scoped_session,
+    target: Match[At | int],
+    bot: Bot,
+    result: Arparma,
+):
+    """查询卫戍协议战绩"""
+    from .commands.garrison import garrison_handler
+
+    await garrison_handler(
+        user_session,
+        session,
+        target,
+        bot,
+        role_index=result.query("garrison.role.role_index"),
+        record_index=result.query("garrison.index.record_index"),
+        favored=result.find("garrison.favored"),
+        show_all=result.find("garrison.all"),
     )
 
 

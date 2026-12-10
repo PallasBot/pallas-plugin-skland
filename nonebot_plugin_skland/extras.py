@@ -295,6 +295,24 @@ extra_data = {
             ),
         },
         {
+            "func": "卫戍战绩",
+            "group": "明日方舟",
+            "command_permission": "skland.garrison",
+            "trigger_method": "**已绑定用户 · 支持查询他人**",
+            "trigger_condition": "**卫戍战绩** | `skland garrison`",
+            "brief_des": "查询卫戍协议生涯、战绩和单局详情。",
+            "detail_des": (
+                "- **卫戍战绩**\n\n"
+                "```bash\n"
+                "skland garrison [-r <index>] [-i <index>] [-f] [-a]\n"
+                "```\n\n"
+                " **快捷指令** ：`卫戍战绩`\n\n"
+                "默认显示当前活动生涯和近期战绩首页。追加 `-a` 查看所选列表的全部战绩，"
+                "`-f` 切换到收藏列表，`-i <编号>` 查看列表中的单局详情。\n\n"
+                "`-r <序号>` 临时选择自己的方舟角色，不修改默认角色；不带选角时可通过 @ 或 QQ 号查询他人的默认角色。"
+            ),
+        },
+        {
             "func": "方舟抽卡记录",
             "group": "明日方舟",
             "command_permission": "skland.gacha",

@@ -20,9 +20,11 @@ from ..schemas import (
     WarEchoes,
     BindingApp,
     EndfieldCard,
+    GarrisonData,
     GachaResponse,
     ArkSignResponse,
     EndfieldPoolType,
+    GarrisonResources,
     EfCharGachaResponse,
     EndfieldSignResponse,
     EfWeaponGachaResponse,
@@ -168,6 +170,36 @@ class SklandAPI:
                 raise RequestException(f"获取账号 userId 失败: {e}")
 
     @classmethod
+    async def ark_avatar(cls, cred: CRED, *, uid: str) -> str:
+        """获取明日方舟角色头像；接口明确无头像时返回空字符串。"""
+        url = f"{base_url}/game/assist/user-info?{urlencode({'uid': uid})}"
+        error_prefix = "获取明日方舟角色头像失败"
+        async with httpx.AsyncClient() as client:
+            try:
+                response = await client.get(
+                    url,
+                    headers=await cls.get_sign_header(cred, url, method="get"),
+                )
+                payload = response.json()
+                if not isinstance(payload, dict):
+                    raise RequestException(f"{error_prefix}：接口响应格式异常")
+                _raise_for_skland_code(payload, error_prefix=error_prefix)
+                response.raise_for_status()
+
+                data = payload.get("data")
+                avatar = data.get("gameAvatar") if isinstance(data, dict) else None
+                if avatar is None:
+                    return ""
+                if not isinstance(avatar, dict):
+                    raise RequestException(f"{error_prefix}：接口响应格式异常")
+                url_value = avatar.get("url")
+                return url_value.strip() if isinstance(url_value, str) else ""
+            except httpx.HTTPError:
+                raise RequestException(error_prefix) from None
+            except (json.JSONDecodeError, UnicodeError):
+                raise RequestException(f"{error_prefix}：接口响应格式异常") from None
+
+    @classmethod
     async def get_rogue(cls, cred: CRED, uid: str, topic_id: str) -> RogueData:
         """获取肉鸽数据"""
         rogue_url = f"{base_url}/game/arknights/rogue?uid={uid}&targetUserId={cred.userId}&topicId={topic_id}"
@@ -182,6 +214,57 @@ class SklandAPI:
                 return RogueData(**payload["data"])
             except httpx.HTTPError as e:
                 raise RequestException(f"获取肉鸽数据失败: {e}") from e
+
+    @classmethod
+    async def ark_garrison(cls, cred: CRED, *, uid: str, activity_id: str) -> GarrisonData:
+        """获取所选角色、活动的卫戍协议战绩。"""
+        query = urlencode({"uid": uid, "activityId": activity_id})
+        url = f"https://zonai.skland.com/api/ms/game/arknights/garrison/info?{query}"
+        async with httpx.AsyncClient() as client:
+            try:
+                response = await client.get(
+                    url,
+                    headers=await cls.get_sign_header(cred, url, method="get"),
+                )
+                payload = response.json()
+                if not isinstance(payload, dict):
+                    raise RequestException("获取卫戍协议战绩失败：接口响应格式异常")
+                _raise_for_skland_code(payload, error_prefix="获取卫戍协议战绩失败")
+                response.raise_for_status()
+                data = payload.get("data")
+                if not isinstance(data, dict):
+                    raise RequestException("获取卫戍协议战绩失败：接口响应格式异常")
+                return type_validate_python(GarrisonData, data)
+            except httpx.HTTPError:
+                raise RequestException("获取卫戍协议战绩失败：网络请求失败") from None
+            except (json.JSONDecodeError, UnicodeError, ValidationError):
+                raise RequestException("获取卫戍协议战绩失败：接口响应格式异常") from None
+
+    @classmethod
+    async def ark_garrison_resources(cls, cred: CRED, *, activity_id: str | None = None) -> GarrisonResources:
+        """获取卫戍协议活动版本资源。"""
+        url = "https://zonai.skland.com/api/ms/game/arknights/garrison/resource"
+        if activity_id is not None:
+            url = f"{url}?{urlencode({'activityId': activity_id})}"
+        async with httpx.AsyncClient() as client:
+            try:
+                response = await client.get(
+                    url,
+                    headers=await cls.get_sign_header(cred, url, method="get"),
+                )
+                payload = response.json()
+                if not isinstance(payload, dict):
+                    raise RequestException("获取卫戍协议资源失败：接口响应格式异常")
+                _raise_for_skland_code(payload, error_prefix="获取卫戍协议资源失败")
+                response.raise_for_status()
+                data = payload.get("data")
+                if not isinstance(data, dict):
+                    raise RequestException("获取卫戍协议资源失败：接口响应格式异常")
+                return type_validate_python(GarrisonResources, data)
+            except httpx.HTTPError:
+                raise RequestException("获取卫戍协议资源失败：网络请求失败") from None
+            except (json.JSONDecodeError, UnicodeError, ValidationError):
+                raise RequestException("获取卫戍协议资源失败：接口响应格式异常") from None
 
     @classmethod
     async def get_gacha_categories(cls, uid: str, role_token: str, token: str, ak_cookie: str) -> list[GachaCate]:

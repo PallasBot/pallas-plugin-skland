@@ -279,3 +279,77 @@ async def test_startup_migrates_cached_resource_shortcut(app, mocker, monkeypatc
         command_manager.delete_shortcut(skland_command)
         command_manager.load_cache(original_cache, command=skland_command)
         command_manager.records.clear()
+
+
+@pytest.mark.asyncio
+async def test_startup_migrates_fuzzy_endfield_shortcut(app, mocker, monkeypatch, tmp_path):
+    from nonebot.adapters.onebot.v11 import Message, MessageSegment
+    from nonebot_plugin_alconna import UniMessage, command_manager
+
+    from nonebot_plugin_skland import hook
+    from nonebot_plugin_skland.matcher import skland, skland_command
+    from nonebot_plugin_skland.services.resources import ResourceUpdateResult
+
+    original_cache = tmp_path / "original-shortcuts.db"
+    legacy_cache = tmp_path / "legacy-shortcuts.db"
+    command_manager.dump_cache(original_cache, command=skland_command)
+    monkeypatch.setattr(hook, "shortcut_cache", legacy_cache)
+    monkeypatch.setattr(hook.config, "check_res_update", False)
+    mocker.patch.object(
+        hook,
+        "update_data_resources",
+        new=mocker.AsyncMock(return_value=ResourceUpdateResult(messages=(), failed=False)),
+    )
+    try:
+        command_manager.delete_shortcut(skland_command)
+        skland.shortcut(r"(ef|zmd)", {"command": "skland efcard", "fuzzy": True, "prefix": True})
+        skland.shortcut("终末地抽卡记录", {"command": "skland efgacha", "fuzzy": True, "prefix": True})
+        skland.shortcut("战争回响", {"command": "skland efwar", "fuzzy": True, "prefix": True})
+        skland.shortcut("卫", {"command": "skland garrison", "fuzzy": True, "prefix": True, "compact": False})
+        command_manager.dump_cache(legacy_cache, command=skland_command)
+        command_manager.delete_shortcut(skland_command)
+        command_manager.records.clear()
+
+        await hook.startup()
+
+        for command in ("终末地抽卡记录", "战争回响"):
+            assert skland_command.parse(f"/{command}").matched
+            assert skland_command.parse(f"/{command} -r 1").matched
+            assert not skland_command.parse(f"/{command}1").matched
+        assert not skland_command.parse("/卫").matched
+        assert skland_command.parse("/卫戍战绩").matched
+        for alias in ("ef", "zmd"):
+            assert skland_command.parse(f"/{alias}").matched
+            assert skland_command.parse(f"/{alias} -r 1").matched
+            assert not skland_command.parse(f"/{alias}123").matched
+        image_separated = Message(
+            [
+                MessageSegment.text("ef"),
+                MessageSegment.image("https://example.com/a.png"),
+                MessageSegment.text("-r 1"),
+            ]
+        )
+        whitespace_separated_at = Message(
+            [
+                MessageSegment.text("ef "),
+                MessageSegment.at("123"),
+                MessageSegment.text(" -r 1"),
+            ]
+        )
+        adjacent_at = Message(
+            [
+                MessageSegment.text("ef"),
+                MessageSegment.at("123"),
+                MessageSegment.text("-r 1"),
+            ]
+        )
+        assert image_separated.extract_plain_text() == "ef-r 1"
+        assert not skland_command.parse(UniMessage.of(image_separated, adapter="OneBot V11")).matched
+        assert whitespace_separated_at.extract_plain_text() == "ef  -r 1"
+        assert skland_command.parse(UniMessage.of(whitespace_separated_at, adapter="OneBot V11")).matched
+        assert adjacent_at.extract_plain_text() == "ef-r 1"
+        assert skland_command.parse(UniMessage.of(adjacent_at, adapter="OneBot V11")).matched
+    finally:
+        command_manager.delete_shortcut(skland_command)
+        command_manager.load_cache(original_cache, command=skland_command)
+        command_manager.records.clear()

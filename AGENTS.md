@@ -8,7 +8,7 @@
 
 当前支持：
 
-- **明日方舟（Arknights）**：角色信息卡片、每日签到、肉鸽战绩与单局详情、抽卡记录查询、从小黑盒导入抽卡记录、方舟干员查询。
+- **明日方舟（Arknights）**：角色信息卡片、每日签到、肉鸽战绩与单局详情、卫戍协议生涯/战绩与同局队友摘要、抽卡记录查询、从小黑盒导入抽卡记录、方舟干员查询。
 - **明日方舟：终末地（Endfield）**：角色信息卡片、每日签到、抽卡记录同步与统计、战争回响赛季/轮换查询；抽卡统计支持角色池、武器池、新手池、常驻池、限定池、联合寻访池。
 
 ## 技术栈与关键依赖
@@ -41,11 +41,11 @@ nonebot_plugin_skland/
 ├── config.py            # Pydantic 配置、资源/缓存/数据目录常量
 ├── extras.py            # NoneBot 插件商店/帮助菜单 extra 数据
 ├── compact.py           # htmlrender 0.6.5/0.8.x API 兼容层
-├── model.py             # nonebot-plugin-orm 模型：SkUser、Character、CharacterDefault、GachaRecord
+├── model.py             # nonebot-plugin-orm 模型：SkUser、Character、CharacterDefault、GachaRecord、GarrisonMatch
 ├── account.py           # 多账号角色快照、默认角色投影、角色同步与账号操作互斥
 ├── db_handler.py        # 账号、角色、默认角色与抽卡记录查询/写入契约
 ├── data_source.py       # 游戏数据下载、干员目录构建与本地元数据缓存
-├── player_data.py       # 玩家实时数据账号级短期缓存：ArkCard TTL/LRU/single-flight
+├── player_data.py       # 玩家实时数据账号级短期缓存：ArkCard TTL/LRU/single-flight 与轻量头像查询
 ├── image_cache.py       # 方舟半身图浏览器响应缓存与显式资源就绪等待
 ├── download.py          # GitHub downloads, versions, and resource update orchestration
 ├── render.py            # HTML 模板渲染为图片的函数
@@ -58,6 +58,7 @@ nonebot_plugin_skland/
 │   ├── auth.py          # Credential refresh policy and detached credential state
 │   ├── binding.py       # Binding preparation and atomic confirmed account mutations
 │   ├── gacha.py         # History fetching, grouping, and Heybox conversion
+│   ├── garrison.py      # 卫戍查询、对局归档与同局队友摘要
 │   ├── resources.py     # 启动、手动和定时游戏数据更新的共享流程
 │   └── sign.py          # Signing, ordered cache persistence, filtering, and formatting
 ├── utils/
@@ -81,6 +82,7 @@ nonebot_plugin_skland/
 │   ├── char.py          # 多账号角色总览、默认角色切换与逐账号同步
 │   ├── selection.py     # Shared game-aware role selection and overview feedback
 │   ├── gacha.py         # 明日方舟抽卡记录查询、分页、导入小黑盒记录
+│   ├── garrison.py      # 卫戍协议生涯、战绩列表与详情
 │   ├── rogue.py         # 肉鸽战绩查询与单局详情
 │   ├── sync.py          # 资源与数据同步命令
 │   └── endfield/
@@ -103,6 +105,7 @@ nonebot_plugin_skland/
 │   │   ├── operators.py # Operator card/module projections and roster ordering
 │   │   ├── gacha/       # 明日方舟抽卡基础、卡池、统计模型
 │   │   ├── rogue/       # 肉鸽基础数据、生涯统计、历史记录模型
+│   │   ├── garrison.py  # 卫戍协议接口、战绩与渲染视图模型
 │   │   └── models/      # 角色卡片的状态、干员、基建、招募、活动、皮肤等详细模型
 │   └── endfield/
 │       ├── card.py      # EndfieldCard 与终末地角色卡片结构
@@ -132,6 +135,8 @@ nonebot_plugin_skland/
         ├── rogue.html.jinja2
         ├── rogue_info.html.jinja2
         ├── rogue_macros.html.jinja2
+        ├── garrison.html.jinja2
+        ├── garrison_macros.html.jinja2
         ├── endfield_macros.html.jinja2
         ├── macros.html.jinja2
         └── clue.html.jinja2
@@ -175,6 +180,7 @@ skland char update [--all]
 skland sync [--img] [--data] [--force] [--update]
 skland rogue [target] [-r|--role <index>] [--topic <topic>]
 skland rginfo <id> [-r|--role <index>] [-f]
+skland garrison [target] [-r|--role <index>] [-i <index>] [-f] [-a]
 skland gacha [target] [-r|--role <index>] [-b <begin>] [-l <limit>]
 skland import <url> [-r|--role <index>]
 skland box [target] [filters ...] [-r|--role <index>] [-o <owned|unowned|all>] [-ra <rarity>] [-p <profession>] [-b <branch>] [--position <position>] [--gender <gender>] [-f <faction>] [--race <race>] [--potential <potential>] [-s <release|acquired|training>] [-n <name>]
@@ -183,15 +189,17 @@ skland efgacha [target] [-r|--role <index>] [-b <begin>] [-l <limit>]
 skland efwar [-r|--role <index>] [-s <season>] [-w <week>]
 ```
 
-内置快捷指令在 `hook.py` 启动时注册，并通过 `nonebot_plugin_alconna.command_manager` 持久化到插件缓存目录的 `shortcut.db`。当前包括：森空岛绑定、扫码绑定、森空岛解绑、森空岛角色、切换方舟角色、切换终末地角色、明日方舟签到、签到详情、全体签到、全体签到详情、各肉鸽主题、角色更新、全体角色更新、资源更新、战绩详情、收藏战绩详情、方舟抽卡记录、导入抽卡记录、方舟干员、终末地签到、终末地签到详情、终末地全体签到、终末地全体签到详情、`ef|zmd`、终末地抽卡记录、战争回响。
+内置快捷指令在 `hook.py` 启动时注册，并通过 `nonebot_plugin_alconna.command_manager` 持久化到插件缓存目录的 `shortcut.db`。当前包括：森空岛绑定、扫码绑定、森空岛解绑、森空岛角色、切换方舟角色、切换终末地角色、明日方舟签到、签到详情、全体签到、全体签到详情、各肉鸽主题、角色更新、全体角色更新、资源更新、战绩详情、收藏战绩详情、卫戍战绩、方舟抽卡记录、导入抽卡记录、方舟干员、终末地签到、终末地签到详情、终末地全体签到、终末地全体签到详情、`ef|zmd`、终末地抽卡记录、战争回响。
 
-Pallas 群聊入站路由通过 `PluginMetadata.extra["command_prefixes"]` 识别这些内置快捷指令；群聊可用的快捷指令登记在该列表中。凭证绑定仍只允许私聊，不登记 `森空岛绑定` 的群聊快捷入口。
+Pallas 群聊入站路由通过 `PluginMetadata.extra["command_prefixes"]` 识别这些内置快捷指令；群聊可用的快捷指令登记在该列表中。`卫戍战绩`、`ef` 和 `zmd` 同时登记在 `command_prefix_boundaries`，仅接受完整命令或其后有空白的参数，不把标点视为分隔符。凭证绑定仍只允许私聊，不登记 `森空岛绑定` 的群聊快捷入口。
 
 若 `nonebot_plugin_picmenu_next` 已加载，启动钩子会注册帮助模板适配；适配器从 `extras.py` 的 `menu_data` 生成 PicMenu 视图，不改变 Pallas 命令权限元数据。
 
 `森空岛角色` 精确匹配 `skland char`；`切换方舟角色 <index>` / `切换终末地角色 <index>` 分别映射到 `skland char set ark <index>` / `skland char set ef <index>`，使用 `fuzzy=True` 接收序号、`compact=False` 要求空格分隔，并沿用 Bot 的命令前缀。内置快捷指令在加载缓存后注册。
 
 个人签到快捷指令保留裸命令签到全部个人角色的行为；追加选项时由独立的带空白前缀规则转发到 `sign`，支持 `-r` / `--role`，不会隐式叠加 `--all`。签到详情快捷指令也允许追加选角参数。其他按角色查询的中文快捷指令继续透传参数。
+
+`skland garrison` 默认查询选中方舟角色的生涯和普通战绩；`-f` 选择收藏列表，`-i` 仅在当前列表内编号单局详情，`-a` 展示当前列表全部记录。`卫戍战绩` 快捷指令可追加同样参数；`-r` 只临时选角，不修改默认角色。
 
 ## 核心实现说明
 
@@ -237,7 +245,7 @@ class Config(BaseModel):
 
 ### 数据库模型
 
-`model.py` 中有四个主要 ORM 模型：
+`model.py` 中有五个主要 ORM 模型：
 
 - `SkUser`
   - 每行表示一个森空岛账号绑定；自增 `id` 为账号主键，`owner_id` 是所属 NoneBot 用户 ID。
@@ -253,8 +261,11 @@ class Config(BaseModel):
   - 通过 `character_id` 直接归属具体角色；`item_type` 区分 `char` / `weapon`，`is_free` 标记终末地免费抽。
   - 可空 `pool_version` 保存终末地接口提供的卡池期次；历史未知期次保留为 `NULL`，不按名称或时间推断。
   - 唯一约束为 `character_id + gacha_ts + pos`，不同账号角色可保存相同时间与位置的记录。
+- `GarrisonMatch`
+  - 按 `(character_id, activity_id, record_id)` 唯一归档卫戍对局；`in_history` 只从收藏记录升级为普通历史，不因后续响应覆盖而回退。
+  - 联合局队友摘要只关联同一服务器、同一玩家 UID 且已绑定的角色。
 
-账号删除通过数据库/ORM 级联删除其角色、默认映射和抽卡记录。新增或修改模型后需要添加迁移脚本。
+账号删除通过数据库/ORM 级联删除其角色、默认映射、抽卡与卫戍记录。新增或修改模型后需要添加迁移脚本；卫戍归档迁移后先执行 `uv run nb orm upgrade` 再重启 Bot。
 
 ### API 与签名
 
@@ -275,6 +286,8 @@ class Config(BaseModel):
 - `get_binding()`：获取森空岛绑定游戏角色。
 - `get_user_ID()`：获取森空岛 userId。
 - `ark_card()`：获取明日方舟角色卡片数据。
+- `ark_avatar()`：轻量明日方舟角色头像查询；抽卡渲染不为头像缓存未命中加载完整角色卡。
+- `ark_garrison()` / `ark_garrison_resources()`：卫戍战绩及活动资源。
 - `ark_sign()`：明日方舟签到。
 - `get_rogue()`：明日方舟肉鸽数据。
 - `get_gacha_categories()` / `get_gacha_history()`：明日方舟抽卡类别与记录。
@@ -404,10 +417,11 @@ class Config(BaseModel):
 - `render_ef_card()`：终末地角色卡片，支持 `show_all` 和 `simple` 背景。
 - `render_gacha_history()`：明日方舟抽卡记录。
 - `render_ef_gacha_history()`：终末地抽卡记录，支持分页切片与联合寻访宽度扩展。
+- `render_garrison_history()`：卫戍生涯、战绩列表与单局详情。
 - `render_rogue_card()` / `render_rogue_info()`：肉鸽战绩总览 / 单局详情。`RogueHistory.select_record(index, favored=...)` 在最近或收藏列表内校验 `1..记录数`，越界或列表为空时提示可用范围，不跨列表回退；`render_rogue_info()` 只接收已选定的记录。
 - `render_clue_board()`：线索看板。
 
-模板位于 `resources/templates/`，过滤器位于 `filters.py`。Tailwind 输出 CSS 为 `nonebot_plugin_skland/resources/templates/index.css`。
+模板位于 `resources/templates/`，过滤器位于 `filters.py`。Tailwind 输入 CSS 为根目录 `tailwind.css`，输出 CSS 为 `nonebot_plugin_skland/resources/templates/index.css`；卫戍模板直接内嵌该生成 CSS。
 
 `ArkCard.recruit_complete_time` 直接依赖 `filters.format_timestamp`，schema 不反向导入 `render.py`。`AP.ap_now` 在当前理智达到或超过自然上限时保留接口返回值，未满时按回满时间估算并限制在 `[current, max]`；角色卡显示实际值，进度条宽度最多 100%。背景选择位于 `utils/background.py`，不混入渲染入口。
 
