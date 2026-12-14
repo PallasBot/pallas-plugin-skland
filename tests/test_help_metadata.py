@@ -5,6 +5,12 @@ from pathlib import Path
 ROOT = Path(__file__).parents[1]
 
 
+def _extra_data() -> dict:
+    tree = ast.parse((ROOT / "nonebot_plugin_skland" / "extras.py").read_text())
+    assignment = next(node for node in tree.body if isinstance(node, ast.Assign))
+    return ast.literal_eval(assignment.value)
+
+
 def _metadata_extra() -> dict:
     tree = ast.parse((ROOT / "nonebot_plugin_skland" / "__init__.py").read_text())
     call = next(
@@ -13,13 +19,19 @@ def _metadata_extra() -> dict:
         if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "PluginMetadata"
     )
     value = next(keyword.value for keyword in call.keywords if keyword.arg == "extra")
-    return ast.literal_eval(value)
+    extra = {}
+    for key, item in zip(value.keys, value.values):
+        if not isinstance(key, ast.Constant) or not isinstance(key.value, str):
+            raise TypeError("PluginMetadata.extra 含动态键")
+        if key.value in {"menu_data", "pmn"}:
+            continue
+        extra[key.value] = ast.literal_eval(item)
+    extra.update(_extra_data())
+    return extra
 
 
 def _menu_data() -> list[dict]:
-    tree = ast.parse((ROOT / "nonebot_plugin_skland" / "extras.py").read_text())
-    assignment = next(node for node in tree.body if isinstance(node, ast.Assign))
-    return ast.literal_eval(assignment.value)["menu_data"]
+    return _extra_data()["menu_data"]
 
 
 def test_plugin_defaults_to_tool_help_group() -> None:
