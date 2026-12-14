@@ -47,7 +47,7 @@ __plugin_meta__ = PluginMetadata(
     supported_adapters=inherit_supported_adapters("nonebot_plugin_alconna"),
     extra={
         "author": "FrostN0v0 <1614591760@qq.com>",
-        "version": "0.7.13",
+        "version": "0.7.14",
         "help_tag": "tool",
         "command_prefixes": [
             "skland",
@@ -124,9 +124,10 @@ __plugin_meta__ = PluginMetadata(
             {"id": "skland.sync", "label": "资源更新", "default": "everyone"},
             {"id": "skland.shortcut", "label": "自定义指令", "default": "everyone"},
         ],
+        "menu_data": extra_data["menu_data"],
+        "pmn": extra_data["pmn"],
     },
 )
-__plugin_meta__.extra.update(extra_data)
 
 
 @skland.assign("role", or_not=True)
