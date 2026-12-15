@@ -713,7 +713,8 @@ nb orm upgrade
 
 - 解释、讨论、分析、总结：使用 **简体中文**。
 - 变量名、函数名、类型名等代码标识符使用 **English**；中文用户文案、模板文字及对应测试期望直接写汉字，不使用 Unicode 转义或数字 HTML 实体代替中文。注释遵循所在文件的风格，优先保证可读性。
-- 提交信息采用 `feat(scope): 中文短句` 等常规格式，与当前仓库历史一致；发版提交使用 `chore(release): 发布 vX.Y.Z`。
+- 提交信息采用 `feat(scope): 中文短句` 等常规格式，与当前仓库历史一致；版本号与 `CHANGELOG.md` 归档随本次功能/修复提交，不单独创建 `chore(release)` 提交。
+- 发版：在 `main` 上同步 `pyproject.toml` 版本并归档 `CHANGELOG.md`，打签名 annotated tag `vX.Y.Z`（message 用提交标题）并 push `main` + tag；本 fork 的 `pypi-publish.yml` 只支持手动触发，不随 tag 自动发布 PyPI。
 - Markdown 文档正文使用中文；代码块内的标识符使用 English，中文文案和命令示例可直接使用汉字。
 - 命名与格式：
   - Python：遵循 PEP 8；
