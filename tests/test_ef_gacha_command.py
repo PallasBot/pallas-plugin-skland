@@ -376,7 +376,7 @@ async def test_sync_failure_uses_only_marked_cache_or_reports_cause(gacha_case, 
     if failure == "missing_token":
         await case.session.execute(update(SkUser).where(SkUser.id == case.account_ids[0]).values(access_token=None))
         await case.session.commit()
-        cause = "未保存 token"
+        cause = "重新扫码登录"
     else:
         case.grant.side_effect = RequestException("GET https://example.com/history?token=private-role-token")
         cause = "同步失败"

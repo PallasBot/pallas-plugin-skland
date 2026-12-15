@@ -100,7 +100,7 @@ def refresh_access_token_if_needed(func: Refreshable[P, R]) -> Refreshable[P, R 
             return await func(user, *args, **kwargs)
         except LoginException:
             if not user.access_token:
-                await UniMessage("cred失效，用户没有绑定token，无法自动刷新cred").send(at_sender=True)
+                await UniMessage("账号登录已失效，请重新扫码绑定账号后再试。").send(at_sender=True)
 
             try:
                 grant_code = await SklandLoginAPI.get_grant_code(user.access_token, 0)
@@ -108,10 +108,10 @@ def refresh_access_token_if_needed(func: Refreshable[P, R]) -> Refreshable[P, R 
                 user.cred, user.cred_token = new_cred.cred, new_cred.token
                 logger.info("access_token 失效，已自动刷新")
                 return await func(user, *args, **kwargs)
-            except (RequestException, LoginException, UnauthorizedException) as e:
-                await UniMessage(f"接口请求失败,{e.args[0]}").send(at_sender=True)
-        except RequestException as e:
-            await UniMessage(f"接口请求失败,{e.args[0]}").send(at_sender=True)
+            except (RequestException, LoginException, UnauthorizedException):
+                await UniMessage("暂时无法获取数据，请稍后再试。").send(at_sender=True)
+        except RequestException:
+            await UniMessage("暂时无法获取数据，请稍后再试。").send(at_sender=True)
 
     return wrapper
 
@@ -128,10 +128,10 @@ def refresh_cred_token_if_needed(func: Refreshable[P, R]) -> Refreshable[P, R | 
                 user.cred_token = new_token
                 logger.info("cred_token 失效，已自动刷新")
                 return await func(user, *args, **kwargs)
-            except (RequestException, LoginException, UnauthorizedException) as e:
-                await UniMessage(f"接口请求失败,{e.args[0]}").send(at_sender=True)
-        except RequestException as e:
-            await UniMessage(f"接口请求失败,{e.args[0]}").send(at_sender=True)
+            except (RequestException, LoginException, UnauthorizedException):
+                await UniMessage("暂时无法获取数据，请稍后再试。").send(at_sender=True)
+        except RequestException:
+            await UniMessage("暂时无法获取数据，请稍后再试。").send(at_sender=True)
 
     return wrapper
 
@@ -148,10 +148,10 @@ def refresh_cred_token_with_error_return(func: Refreshable[P, R]) -> Refreshable
                 user.cred_token = new_token
                 logger.info("cred_token 失效，已自动刷新")
                 return await func(user, *args, **kwargs)
-            except (RequestException, LoginException, UnauthorizedException) as e:
-                return f"接口请求失败,{e.args[0]}"
-        except RequestException as e:
-            return f"接口请求失败,{e.args[0]}"
+            except (RequestException, LoginException, UnauthorizedException):
+                return "暂时无法获取数据，请稍后再试。"
+        except RequestException:
+            return "暂时无法获取数据，请稍后再试。"
 
     return wrapper
 
@@ -162,7 +162,7 @@ def refresh_access_token_with_error_return(func: Refreshable[P, R]) -> Refreshab
             return await func(user, *args, **kwargs)
         except LoginException:
             if not user.access_token:
-                await UniMessage("cred失效，用户没有绑定token，无法自动刷新cred").send(at_sender=True)
+                await UniMessage("账号登录已失效，请重新扫码绑定账号后再试。").send(at_sender=True)
 
             try:
                 grant_code = await SklandLoginAPI.get_grant_code(user.access_token, 0)
@@ -170,10 +170,10 @@ def refresh_access_token_with_error_return(func: Refreshable[P, R]) -> Refreshab
                 user.cred, user.cred_token = new_cred.cred, new_cred.token
                 logger.info("access_token 失效，已自动刷新")
                 return await func(user, *args, **kwargs)
-            except (RequestException, LoginException, UnauthorizedException) as e:
-                return f"接口请求失败,{e.args[0]}"
-        except RequestException as e:
-            return f"接口请求失败,{e.args[0]}"
+            except (RequestException, LoginException, UnauthorizedException):
+                return "暂时无法获取数据，请稍后再试。"
+        except RequestException:
+            return "暂时无法获取数据，请稍后再试。"
 
     return wrapper
 

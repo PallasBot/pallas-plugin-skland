@@ -46,7 +46,7 @@ async def sync_handler(
                     messages.append(f"✅ 图片资源更新成功{update_mode}，版本: {download_result.version}（{stats}）")
             except RequestException as e:
                 logger.error(f"下载图片资源失败: {e}")
-                messages.append(f"❌ 图片资源更新失败: {e.args[0]}")
+                messages.append("❌ 图片资源更新失败，请稍后再试。")
                 has_error = True
 
         if update_data or update_all:
@@ -73,4 +73,4 @@ async def sync_handler(
     except Exception as e:
         logger.exception(f"同步资源时发生未知错误: {e}")
         send_reaction(user_session, "fail")
-        await UniMessage.text(f"❌ 同步资源失败: {type(e).__name__}: {str(e)}").send()
+        await UniMessage.text("❌ 同步资源失败，请稍后再试。").send()

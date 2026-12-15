@@ -78,7 +78,7 @@ async def _resolve_pending_credential(value: str) -> PendingCredential:
             cred_token=cred_token,
             skland_user_id=skland_user_id,
         )
-    raise ValueError("token 或 cred 错误,请检查格式")
+    raise ValueError("凭证格式不正确，请检查 token 或 cred。")
 
 
 async def _resolve_existing_account_identity(account: _DetachedAccountCredential) -> str:
@@ -215,9 +215,9 @@ async def prepare_account_binding(
     accounts = await _load_detached_accounts(owner_id, session)
     target_account_id, overrides = await _resolve_account_overrides(accounts, pending.skland_user_id)
     if mode == "add" and target_account_id is not None:
-        raise ValueError("该森空岛账号已绑定,请使用 sk bind -u 更新")
+        raise ValueError("该森空岛账号已绑定，请使用 sk bind -u 更新。")
     if mode == "update" and target_account_id is None:
-        raise ValueError("未找到该森空岛账号,请去掉 -u 后重新绑定")
+        raise ValueError("未找到该森空岛账号，请去掉 -u 后重新绑定。")
     try:
         plan = await load_bound_roles_plan(
             owner_id,

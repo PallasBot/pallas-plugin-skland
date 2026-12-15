@@ -439,11 +439,11 @@ async def test_global_sign_records_failures_and_presents_after_commit(app, mocke
     cache = signing.read_sign_cache(game)
     assert cache is not None
     assert [entry["role_id"] for entry in cache["data"]] == [f"{prefix}-a", f"{prefix}-b"]
-    assert cache["data"][0]["result"] == "接口请求失败,offline"
+    assert cache["data"][0]["result"] == "签到失败，请稍后再试。"
     assert isinstance(cache["data"][1]["result"], dict)
     assert requests.await_count == 2
     assert len(messages) == 1
-    assert "offline" in messages[0]
+    assert "签到失败" in messages[0]
     assert f"{prefix}-a" in messages[0]
     assert f"{prefix}-b" in messages[0]
 

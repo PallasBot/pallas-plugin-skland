@@ -126,12 +126,12 @@ async def ef_sign_status_handler(
         await UniMessage(str(error)).send(at_sender=True)
         return
     if cache is None:
-        await UniMessage.text("未找到签到结果").send()
+        await UniMessage.text("还没有签到结果，请先签到或等待自动签到后再查看。").send()
         return
     cache = filter_sign_cache(cache, owner_id=owner_id, character_ids=character_ids)
     sign_data, sign_time = cache["data"], cache["timestamp"]
     if not sign_data:
-        await UniMessage.text("未找到签到结果").send()
+        await UniMessage.text("还没有签到结果，请先签到或等待自动签到后再查看。").send()
         return
 
     send_reaction(user_session, "processing")

@@ -112,7 +112,8 @@ async def test_resource_failure_does_not_block_other_updates(app, resource_loade
     for name, message in zip(loaders, result.messages):
         if name == failed_resource:
             assert message.startswith("❌ ")
-            assert "上游不可用" in message
+            assert "请稍后再试" in message
+            assert "上游不可用" not in message
             assert "已是最新" not in message
         else:
             assert message.startswith("✅ ")

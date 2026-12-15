@@ -66,11 +66,12 @@ async def _confirm_account_binding(
 ) -> None:
     try:
         prepared = await binding.prepare_account_binding(owner_id, pending, snapshot, session, mode=mode)
-    except AccountIdentityResolutionError:
-        await UniMessage("现有账号身份校验失败,请先执行 sk char update 或解绑异常账号").send(at_sender=True)
+    except AccountIdentityResolutionError as error:
+        logger.warning("Existing Skland account identity check failed: {}", error)
+        await UniMessage("现有账号校验失败，请先发送「角色更新」或解绑异常账号后再试。").send(at_sender=True)
         return
     except DuplicateAccountIdentityError:
-        await UniMessage("检测到重复账号数据,请通过 sk unbind 移除异常项").send(at_sender=True)
+        await UniMessage("检测到重复账号，请先发送「森空岛解绑」移除重复项后再试。").send(at_sender=True)
         return
 
     except ValueError as error:
@@ -79,7 +80,7 @@ async def _confirm_account_binding(
 
     image = await _render_plan_card(prepared.plan)
     if image is None:
-        await UniMessage("角色列表渲染失败,未保存账号").send(at_sender=True)
+        await UniMessage("角色列表加载失败，请稍后再试，本次未保存账号。").send(at_sender=True)
         return
 
     has_available_roles = any(role.is_available for role in snapshot.roles)
@@ -137,7 +138,7 @@ async def bind_handler(
         return
     if not token.available:
         send_reaction(user_session, "unmatch")
-        await UniMessage("token 或 cred 错误,请检查格式").send(at_sender=True)
+        await UniMessage("凭证格式不正确，请检查 token 或 cred。").send(at_sender=True)
         return
 
     try:
@@ -149,8 +150,9 @@ async def bind_handler(
                 await UniMessage(str(error)).send(at_sender=True)
                 return
             except (LoginException, RequestException, UnauthorizedException) as error:
+                logger.warning("Skland bind failed: {}: {}", type(error).__name__, error)
                 send_reaction(user_session, "fail")
-                await UniMessage(f"绑定失败,错误信息:{error}").send(at_sender=True)
+                await UniMessage("绑定失败，请检查凭证是否有效后再试。").send(at_sender=True)
                 return
             await _confirm_account_binding(
                 owner_id=owner_id,
@@ -206,8 +208,9 @@ async def qrcode_handler(
                 token = await SklandLoginAPI.get_token_by_scan_code(scan_code)
                 pending, snapshot = await binding.prepare_binding_candidate(token, session)
             except (LoginException, RequestException, UnauthorizedException) as error:
+                logger.warning("Skland qrcode bind failed: {}: {}", type(error).__name__, error)
                 send_reaction(user_session, "fail")
-                await UniMessage(f"绑定失败,错误信息:{error}").send(at_sender=True)
+                await UniMessage("绑定失败，请检查凭证是否有效后再试。").send(at_sender=True)
                 return
 
             await _confirm_account_binding(
@@ -240,7 +243,7 @@ async def unbind_handler(
                 return
             selection_image = await _render_plan_card(selection_plan)
             if selection_image is None:
-                await UniMessage("角色列表渲染失败,未做任何更改").send(at_sender=True)
+                await UniMessage("角色列表加载失败，请稍后再试，本次未做任何更改。").send(at_sender=True)
                 return
 
             valid_indexes = {str(account.index) for account in selection_plan.card.accounts}
@@ -281,7 +284,7 @@ async def unbind_handler(
                 return
             confirmation_image = await _render_plan_card(prepared.plan)
             if confirmation_image is None:
-                await UniMessage("角色列表渲染失败,未做任何更改").send(at_sender=True)
+                await UniMessage("角色列表加载失败，请稍后再试，本次未做任何更改。").send(at_sender=True)
                 return
 
             confirmation_text = (

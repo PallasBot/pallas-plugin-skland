@@ -31,7 +31,7 @@ async def send_bound_roles_overview(
         image = await render_bound_roles_card(plan.card)
     except Exception:
         logger.exception("Failed to render the bound-role overview")
-        await UniMessage(text or "角色列表渲染失败").send(at_sender=True)
+        await UniMessage(text or "角色列表加载失败，请稍后再试").send(at_sender=True)
         return False
     instruction = (
         "临时选角: 查询、签到、状态及抽卡导入命令可追加 -r <序号>\n"

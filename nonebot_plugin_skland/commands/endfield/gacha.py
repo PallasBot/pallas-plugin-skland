@@ -72,9 +72,9 @@ async def ef_gacha_history_handler(
         except SklandException as error:
             await session.rollback()
             logger.warning(f"Endfield history sync failed: {type(error).__name__}")
-            notice = "抽卡记录同步失败，请稍后重试或更新账号凭证"
+            notice = "抽卡记录同步失败，请稍后再试；也可以重新扫码绑定账号。"
     else:
-        notice = "当前角色所属账号未保存 token,请使用 token 或扫码更新该账号"
+        notice = "当前账号需要重新扫码登录，请发送「扫码绑定」后再试。"
 
     if gacha_data is None:
         cached_records = await get_character_gacha_records(character_id, session)
@@ -84,7 +84,7 @@ async def ef_gacha_history_handler(
             await UniMessage(notice).send(at_sender=True)
             return
         is_cached = True
-        notice = f"{notice}；本次仅展示本地缓存，可能不是最新记录"
+        notice = f"{notice}本次仅展示本地缓存，可能不是最新记录。"
     if not gacha_data.total_pulls:
         await UniMessage.text("已同步，暂无抽卡记录").send(reply_to=True)
         return

@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 from datetime import datetime
 
+from nonebot import logger
 from pydantic import ValidationError
 from nonebot_plugin_orm import async_scoped_session
 from nonebot.compat import model_dump, type_validate_python
@@ -44,7 +45,13 @@ async def sign_character(user: SkUser, character: Character, game: SignGame) -> 
         )
         result = model_dump(response)
     except SklandException as error:
-        result = f"接口请求失败,{error.args[0]}"
+        logger.warning(
+            "Skland sign failed for character [{}]: {}: {}",
+            character.nickname,
+            type(error).__name__,
+            error,
+        )
+        result = "签到失败，请稍后再试。"
     return {
         "owner_id": user.owner_id,
         "character_id": character.id,

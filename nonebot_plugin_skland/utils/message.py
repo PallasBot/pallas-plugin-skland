@@ -4,11 +4,11 @@ import contextlib
 from pathlib import Path
 from typing import Literal
 
-from nonebot import get_driver
+from nonebot import get_driver, logger
 from nonebot_plugin_user import UserSession
 from nonebot_plugin_alconna import Text, Image, Segment, UniMessage, message_reaction
 
-from ..exception import SklandException
+from ..exception import LoginException, SklandException, UnauthorizedException
 from .background import BackgroundImage
 
 
@@ -37,6 +37,13 @@ def send_reaction(
     get_driver().task_group.start_soon(send)
 
 
+def format_request_error(error: SklandException) -> str:
+    if isinstance(error, (LoginException, UnauthorizedException)):
+        return "账号登录已失效，请重新扫码绑定账号后再试。"
+    return "暂时无法获取数据，请稍后再试。"
+
+
 async def send_request_error(error: SklandException) -> None:
     """Present API failures only at the interactive command boundary."""
-    await UniMessage(f"接口请求失败,{error.args[0]}").send(at_sender=True)
+    logger.warning("Skland command request failed: {}: {}", type(error).__name__, error)
+    await UniMessage(format_request_error(error)).send(at_sender=True)

@@ -39,7 +39,7 @@ async def update_data_resources(*, force: bool = False, refresh_metadata: bool =
                 messages.append(f"{'✅' if changed else '📦'} {message}")
             except RequestException as error:
                 logger.error(f"明日方舟数据资源更新失败: {error}")
-                messages.append(f"❌ 明日方舟数据资源更新失败: {error}")
+                messages.append("❌ 明日方舟数据资源更新失败，请稍后再试。")
                 failed = True
 
             try:
@@ -52,7 +52,7 @@ async def update_data_resources(*, force: bool = False, refresh_metadata: bool =
                 messages.append(f"{'✅' if changed else '📦'} {message}")
             except RequestException as error:
                 logger.error(f"终末地卡池数据更新失败: {error}")
-                messages.append(f"❌ 终末地卡池数据更新失败: {error}")
+                messages.append("❌ 终末地卡池数据更新失败，请稍后再试。")
                 failed = True
 
             try:
@@ -66,7 +66,7 @@ async def update_data_resources(*, force: bool = False, refresh_metadata: bool =
                 messages.append(f"{'✅' if changed else '📦'} {message}")
             except RequestException as error:
                 logger.error(f"终末地图片资源更新失败: {error}")
-                messages.append(f"❌ 终末地图片资源更新失败: {error}")
+                messages.append("❌ 终末地图片资源更新失败，请稍后再试。")
                 failed = True
 
         return ResourceUpdateResult(messages=tuple(messages), failed=failed)

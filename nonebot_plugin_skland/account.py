@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from contextlib import asynccontextmanager
 from collections.abc import Mapping, Collection, AsyncIterator
 
+from nonebot import logger
 from sqlalchemy import select
 from nonebot.compat import model_dump
 from sqlalchemy.exc import IntegrityError
@@ -409,7 +410,13 @@ async def sync_account(account_id: int, session: async_scoped_session) -> Accoun
     try:
         snapshot = await _fetch_account_snapshot(credentials, original_skland_user_id)
     except SklandException as error:
-        return AccountSyncResult(False, error=f"接口请求失败,{error.args[0]}")
+        logger.warning(
+            "Skland account sync failed for account [{}]: {}: {}",
+            account_id,
+            type(error).__name__,
+            error,
+        )
+        return AccountSyncResult(False, error="同步失败，请稍后再试")
 
     try:
         projected_plan = await build_bound_roles_plan(

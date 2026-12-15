@@ -51,7 +51,7 @@ async def gacha_handler(
     send_reaction(user_session, "processing")
     if not user.access_token:
         await session.rollback()
-        await UniMessage("当前角色所属账号未保存 token,请使用 token 或扫码更新该账号").send(at_sender=True)
+        await UniMessage("当前账号需要重新扫码登录，请发送「扫码绑定」后再试。").send(at_sender=True)
         return
     grant_code = await SklandLoginAPI.get_grant_code(user.access_token, 1)
     role_token = await SklandLoginAPI.get_role_token_by_uid(character.uid, grant_code)
@@ -191,9 +191,9 @@ async def import_handler(
                 records = heybox_data_to_record(import_result["data"], character.id)
             except UnresolvedGachaCharacterError as error:
                 send_reaction(user_session, "fail")
-                await UniMessage(f"以下干员无法识别：{'、'.join(error.names)}，请让管理员更新数据资源后重新导入").send(
-                    at_sender=True
-                )
+                await UniMessage(
+                    f"暂时无法识别以下干员：{'、'.join(error.names)}，请先发送「资源更新」后再重新导入。"
+                ).send(at_sender=True)
                 return
             db_records = await get_character_gacha_records(character.id, session)
             existing_records_set = {(r.gacha_ts, r.pos) for r in db_records}
